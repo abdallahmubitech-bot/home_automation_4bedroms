@@ -68,7 +68,7 @@ class SetDevicesStateUseCase {
       }),
     );
 
-    return outcomes.fold(
+    return outcomes.fold<BatchOutcome>(
       BatchOutcome.empty,
       (BatchOutcome acc, BatchOutcome next) => acc.merge(next),
     );

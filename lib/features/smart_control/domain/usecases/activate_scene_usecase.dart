@@ -74,7 +74,7 @@ class ActivateSceneUseCase {
         _setDevicesState(offTargets, false),
     ]);
 
-    final BatchOutcome batch = outcomes.fold(
+    final BatchOutcome batch = outcomes.fold<BatchOutcome>(
       BatchOutcome.empty,
       (BatchOutcome acc, BatchOutcome next) => acc.merge(next),
     );
