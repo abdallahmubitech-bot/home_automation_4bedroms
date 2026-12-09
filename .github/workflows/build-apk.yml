@@ -3,6 +3,8 @@ name: Build APK
 # Builds the HomeCore release APK on every push to this branch.
 # The sandbox where this project was authored has no route to the
 # Flutter/Android toolchain hosts, so CI is the canonical builder.
+# Diagnostics are surfaced as annotations (readable via the GitHub API)
+# because raw log downloads are blocked in that sandbox.
 
 on:
   push:
@@ -41,16 +43,45 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Static analysis (non-blocking)
-        run: flutter analyze
-        continue-on-error: true
+      - name: Static analysis (non-blocking, annotated)
+        run: |
+          set +e
+          flutter analyze 2>&1 | tee analyze.log
+          echo "### flutter analyze" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          head -150 analyze.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^\s*(error|warning) " analyze.log | head -45 | while IFS= read -r l; do
+            echo "::error::${l:0:900}"
+          done
+          exit 0
 
-      - name: Unit & widget tests (non-blocking)
-        run: flutter test
-        continue-on-error: true
+      - name: Unit & widget tests (non-blocking, annotated)
+        run: |
+          set +e
+          flutter test 2>&1 | tee test.log
+          echo "### flutter test" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          head -150 test.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "Some tests failed|Error:|error:|FAILED|failed\)" test.log | head -45 | while IFS= read -r l; do
+            echo "::error::TESTS: ${l:0:900}"
+          done
+          exit 0
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release 2>&1 | tee build.log
+
+      - name: Surface build errors
+        if: failure()
+        run: |
+          echo "### flutter build apk --release" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -250 build.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "(Error:|error:|FAILURE:|What went wrong|Exception|BUILD FAILED)" build.log | head -45 | while IFS= read -r l; do
+            echo "::error::BUILD: ${l:0:900}"
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
