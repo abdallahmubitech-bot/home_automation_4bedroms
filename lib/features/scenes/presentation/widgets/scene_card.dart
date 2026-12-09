@@ -147,22 +147,26 @@ class SceneCard extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border:
-                      Border.all(color: Theme.of(context).colorScheme.outline),
-                ),
-                child: Text(
-                  '$applicable of ${scene.actionCount} actions ready',
-                  style: text.labelSmall,
+              Flexible(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border:
+                        Border.all(color: Theme.of(context).colorScheme.outline),
+                  ),
+                  child: Text(
+                    '$applicable of ${scene.actionCount} actions ready',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall,
+                  ),
                 ),
               ),
-              const Spacer(),
               if (busy)
                 const SizedBox(
                   width: 18,
