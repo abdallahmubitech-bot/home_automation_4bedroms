@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -67,6 +67,11 @@ jobs:
           grep -E "Some tests failed|Error:|error:|FAILED|failed\)" test.log | head -45 | while IFS= read -r l; do
             echo "::error::TESTS: ${l:0:900}"
           done
+          # Full detail block of the first failing test (newlines encoded).
+          if grep -q "(failed)" test.log; then
+            detail=$(awk '/\(failed\)/{p=1} p{print; c++} c>60{exit}' test.log | head -60 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error::TEST FAILURE DETAILS (first failure): ${detail:0:6000}"
+          fi
           exit 0
 
       - name: Build release APK
@@ -90,3 +95,18 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Commit APK to dist/ so it is fetchable over git
+        if: success()
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/HomeCore-v1.0.0-release.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/
+          if git diff --cached --quiet; then
+            echo "dist APK unchanged"
+            exit 0
+          fi
+          git commit -m "ci: update release APK [skip ci]"
+          git push
