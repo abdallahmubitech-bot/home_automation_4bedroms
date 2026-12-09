@@ -1,0 +1,18 @@
+# This file configures the analyzer, which statically analyzes Dart code to
+# check for errors, warnings, and lints.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - firmware/**
+
+linter:
+  rules:
+    # Guard rails for the clean-architecture layout.
+    avoid_relative_lib_imports: true
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    unawaited_futures: false
